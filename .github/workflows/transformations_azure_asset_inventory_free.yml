@@ -22,7 +22,6 @@ on:
       - "transformations/macros/**"
 
 env:
-  SNOW_USER: ${{ secrets.SNOW_USER }}
   # DBT assumes the account is in the form of <account>.<region>
   SNOW_ACCOUNT: "${{ secrets.SNOW_ACCOUNT }}.${{ secrets.SNOW_REGION }}"
   SNOW_WAREHOUSE: ${{ secrets.SNOW_WAREHOUSE }}
@@ -85,6 +84,7 @@ jobs:
       contents: "read"
     name: ${{ needs.prepare.outputs.transformation_dir }}
     needs: prepare
+    environment: ${{ needs.prepare.outputs.snowflake == 'true' && 'snowflake' || '' }}
     if: ${{ !failure() && !cancelled() && needs.prepare.result == 'success' }}
     timeout-minutes: 30
     runs-on: ubuntu-latest
@@ -137,16 +137,13 @@ jobs:
           CQ_DSN: postgresql://postgres:pass@localhost:5432/postgres
       - name: Test Snowflake
         run: |
-          printf '%s\n' "$SNOW_PRIVATE_KEY" > "$SNOW_PRIVATE_KEY_PATH"
-          PRIV_KEY=$(openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in "$SNOW_PRIVATE_KEY_PATH" | base64 -w0 | tr '+/' '-_')
-          export SNOWFLAKE_CONNECTION_STRING="${SNOWFLAKE_CONNECTION_STRING}&authenticator=snowflake_jwt&privateKey=${PRIV_KEY}"
-          cloudquery migrate tests/snowflake.yml
-          uv run dbt run --target dev-snowflake --profiles-dir ./tests
+          SNOW_TOKEN=$("$GITHUB_WORKSPACE/scripts/workflows/snowflake_oidc_token.sh")
+          SNOWFLAKE_CONNECTION_STRING="${SNOWFLAKE_CONNECTION_STRING}&token=${SNOW_TOKEN}" cloudquery migrate tests/snowflake.yml
+          SNOW_TOKEN=$("$GITHUB_WORKSPACE/scripts/workflows/snowflake_oidc_token.sh")
+          DBT_ENV_SECRET_SNOW_TOKEN="${SNOW_TOKEN}" uv run dbt run --target dev-snowflake --profiles-dir ./tests
         if: needs.prepare.outputs.snowflake == 'true'
         env:
-          SNOW_PRIVATE_KEY: ${{ secrets.SNOW_PRIVATE_KEY }}
-          SNOW_PRIVATE_KEY_PATH: ${{ runner.temp }}/snow_key.p8
-          SNOWFLAKE_CONNECTION_STRING: "${{ secrets.SNOW_USER }}@${{ secrets.SNOW_ACCOUNT }}.${{ secrets.SNOW_REGION }}/${{ secrets.SNOW_DATABASE }}/${{ secrets.SNOW_SCHEMA }}?warehouse=${{ secrets.SNOW_WAREHOUSE }}"
+          SNOWFLAKE_CONNECTION_STRING: "${{ secrets.SNOW_ACCOUNT }}.${{ secrets.SNOW_REGION }}/${{ secrets.SNOW_DATABASE }}/${{ secrets.SNOW_SCHEMA }}?warehouse=${{ secrets.SNOW_WAREHOUSE }}&authenticator=WORKLOAD_IDENTITY&workloadIdentityProvider=OIDC"
       - name: Test BigQuery
         if: needs.prepare.outputs.bigquery == 'true'
         run: |
