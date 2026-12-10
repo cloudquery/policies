@@ -59,6 +59,9 @@ jobs:
     if: github.event_name == 'pull_request'
     needs: generate-docs
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download artifacts
@@ -68,18 +71,25 @@ jobs:
           path: actions-checkout-file-path
           merge-multiple: true
       - run: mv actions-checkout-file-path/*.html dbt-docs-site
+      - name: Authenticate Vercel CLI
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
       - name: Pull Vercel Environment Information
-        run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=preview
       - name: Build Project Artifacts
-        run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel build
       - name: Deploy Project Artifacts to Vercel
-        run: vercel deploy --no-wait --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel deploy --no-wait --prebuilt
   deploy-prod:
     if: github.event_name == 'push'
     needs: generate-docs
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download artifacts
@@ -89,11 +99,15 @@ jobs:
           path: actions-checkout-file-path
           merge-multiple: true
       - run: mv actions-checkout-file-path/*.html dbt-docs-site
+      - name: Authenticate Vercel CLI
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
       - name: Pull Vercel Environment Information
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production
       - name: Build Project Artifacts
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod
       - name: Deploy Project Artifacts to Vercel
-        run: vercel deploy --prod --no-wait --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel deploy --prod --no-wait --prebuilt
