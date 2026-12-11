@@ -5,9 +5,9 @@ aws_compliance: # This should match the name in your dbt_project.yml
       type: snowflake
       account: "{{ env_var('SNOW_ACCOUNT') }}"
 
-      # Key-pair auth
-      user:  "{{ env_var('SNOW_USER') }}"
-      private_key_path: "{{ env_var('SNOW_PRIVATE_KEY_PATH') }}"
+      authenticator: workload_identity
+      workload_identity_provider: oidc
+      token: "{{ env_var('DBT_ENV_SECRET_SNOW_TOKEN') }}"
 
       database: "{{ env_var('SNOW_DATABASE') }}"
       warehouse: "{{ env_var('SNOW_WAREHOUSE') }}"
