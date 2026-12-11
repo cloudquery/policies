@@ -177,7 +177,14 @@ jobs:
         working-directory: ./scripts/dbt-pack
       - name: Pack DBT
         working-directory: ./scripts/dbt-pack
-        run: node index.js dbt-pack --project-dir=../../${{ needs.prepare.outputs.transformation_dir }}
+        env:
+          SNOWFLAKE: ${{ needs.prepare.outputs.snowflake }}
+        run: |
+          if [[ "$SNOWFLAKE" == "true" ]]; then
+            DBT_ENV_SECRET_SNOW_TOKEN=$("$GITHUB_WORKSPACE/scripts/workflows/snowflake_oidc_token.sh")
+            export DBT_ENV_SECRET_SNOW_TOKEN
+          fi
+          node index.js dbt-pack --project-dir=../../${{ needs.prepare.outputs.transformation_dir }}
       - name: Setup CloudQuery
         uses: cloudquery/setup-cloudquery@3b6ae9d08be7cca123e33ac7f0f74730be212861 # v5.0.5
         with:
