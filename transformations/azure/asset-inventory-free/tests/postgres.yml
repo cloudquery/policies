@@ -2,7 +2,7 @@ kind: source
 spec:
   name: azure
   path: cloudquery/azure
-  version: "v23.7.1" # latest version of source azure plugin
+  version: "v24.0.1" # latest version of source azure plugin
   destinations: ["postgresql"]
   tables: ["*"]
 ---
