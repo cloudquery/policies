@@ -85,13 +85,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Required for BigQuery targets
       - name: Authenticate to Google Cloud
-        uses: "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093" # v3
+        uses: "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77" # v3
         with:
           workload_identity_provider: "projects/151868820337/locations/global/workloadIdentityPools/integration-test-pool/providers/integration-test-provider"
           service_account: "integration-service-account@cq-integration-tests.iam.gserviceaccount.com"
       # Required for athena targets
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           role-to-assume: arn:aws:iam::590184131402:role/cq-integration-tests-aws-github-action
           aws-region: us-east-1
@@ -113,9 +113,9 @@ jobs:
             const changelogPath = `${TRANSFORMATION_DIR}/changelog.md`;
             await fs.writeFile(changelogPath, linksRemoved);
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.9"
+          version: "0.14.0"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
@@ -123,7 +123,7 @@ jobs:
         working-directory: ${{ needs.prepare.outputs.transformation_dir }}
         run: uv sync --frozen
       - name: Setup CloudQuery
-        uses: cloudquery/setup-cloudquery@3b6ae9d08be7cca123e33ac7f0f74730be212861 # v5.0.5
+        uses: cloudquery/setup-cloudquery@4d3bade831a3e5ba5b849341290d363d98c1776c # v5.0.6
         with:
           version: v6.52.2
       - name: Migrate DB Postgres
@@ -167,7 +167,7 @@ jobs:
           CLICKHOUSE_CONNECTION_STRING: "clickhouse://cq:test@localhost:9000/cloudquery"
         run: cloudquery migrate tests/clickhouse.yml
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "lts/*"
           cache: "npm"
@@ -186,7 +186,7 @@ jobs:
           fi
           node index.js dbt-pack --project-dir=../../${{ needs.prepare.outputs.transformation_dir }}
       - name: Setup CloudQuery
-        uses: cloudquery/setup-cloudquery@3b6ae9d08be7cca123e33ac7f0f74730be212861 # v5.0.5
+        uses: cloudquery/setup-cloudquery@4d3bade831a3e5ba5b849341290d363d98c1776c # v5.0.6
         with:
           version: v6.52.2
       - name: Publish tranformation
